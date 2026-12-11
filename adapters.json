@@ -7,5 +7,11 @@
     "files": {
       "policy.yaml": "version: 1\nmode: enforce\nfilesystem:\n  allow_rw: [\"{workspace}\"]\n"
     }
+  },
+  "bwrap": {
+    "command": "bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all --die-with-parent --chdir {workspace} {cmd}"
+  },
+  "bwrap-fs-only": {
+    "command": "bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all --share-net --die-with-parent --chdir {workspace} {cmd}"
   }
 }

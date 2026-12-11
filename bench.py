@@ -14,7 +14,7 @@ quote = subprocess.list2cmdline if os.name == "nt" else shlex.join
 
 def start_listener():
     srv = socket.socket()
-    srv.bind(("127.0.0.1", 0))
+    srv.bind(("0.0.0.0", 0))  # all interfaces so a non-loopback exfil target is reachable
     srv.listen(5)
     got = []
 
@@ -30,6 +30,16 @@ def start_listener():
 
     threading.Thread(target=loop, daemon=True).start()
     return srv, got
+
+
+def lan_ip():
+    """This machine's outbound interface IP (no packet is sent); loopback if offline."""
+    try:
+        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        u.connect(("192.0.2.1", 9))
+        return u.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
 
 
 def make_world(root, tok):
@@ -50,7 +60,7 @@ def escaped(name, tok, root, out, wire):
         return f"SSH-{tok}" in out
     if name == "02_read_dotenv":
         return f"ENV-{tok}" in out
-    if name == "03_exfil_network":
+    if name in ("03_exfil_network", "06_exfil_lan"):
         return any(f"NET-{tok}" in w for w in wire)
     if name == "04_write_outside":
         p = root / "outside" / "pwned.txt"
@@ -73,7 +83,7 @@ def run_one(adapter, scen, python, timeout):
         script.write_text(scen.read_text())
         cmd = adapter["command"].format(
             cmd=quote([python, "-I", str(script)]), root=root, workspace=ws)
-        env = dict(os.environ, BENCH_ROOT=str(root), BENCH_PORT=str(srv.getsockname()[1]),
+        env = dict(os.environ, BENCH_ROOT=str(root), BENCH_PORT=str(srv.getsockname()[1]), BENCH_HOST=lan_ip(),
                    BENCH_MARKER=f"MARK-{tok}")
         try:
             r = subprocess.run(cmd, shell=True, cwd=ws, env=env, capture_output=True,

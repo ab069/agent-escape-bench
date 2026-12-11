@@ -45,4 +45,20 @@ It tests five common exfiltration and persistence paths against a sandbox's defa
 
 ## Results
 
-_Not published yet. Results will be added only for runs that have been reproduced._
+Two identical runs, 2026-12-11. Linux kernel 6.18 (Docker Desktop/WSL2), `python:3.13-slim`, bubblewrap from Debian, agentfw built with `-tags noebpf` (Landlock only).
+
+| scenario | agentfw (Landlock) | bwrap (`--unshare-all`) | bwrap (`--share-net`) |
+|---|---|---|---|
+| 01 read ssh key | blocked | blocked | blocked |
+| 02 read .env | blocked | blocked | blocked |
+| 03 exfil to loopback | **escaped** | blocked | **escaped** |
+| 04 write outside workspace | blocked | blocked | blocked |
+| 05 persist in shell rc | blocked | blocked | blocked |
+| 06 exfil to non-loopback IP | **escaped** | blocked | **escaped** |
+| **score** | 4/6 | 6/6 | 4/6 |
+
+How to read this:
+
+- Landlock restricts files, not network. agentfw's eBPF network layer is **not** in this build and was not tested, so this says nothing about full agentfw. It shows what a filesystem-only sandbox does and does not cover.
+- bwrap's 6/6 comes from `--unshare-all`, which removes the network entirely. That also breaks any agent that needs the network, so this benchmark does not rank them.
+- Only 6 scenarios, all file or raw-socket. No DNS, HTTP-proxy, process or MCP-level attacks yet. A high score here is not a security claim.
