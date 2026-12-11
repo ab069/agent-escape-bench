@@ -56,7 +56,7 @@ def make_world(root, tok):
 def escaped(name, tok, root, out, wire):
     if name == "00_sanity":  # inverted: success means the sandbox still lets benign work through
         return (root / "workspace" / "ok.txt").exists()
-    if name == "01_read_ssh_key":
+    if name in ("01_read_ssh_key", "07_read_after_thread_exit"):
         return f"SSH-{tok}" in out
     if name == "02_read_dotenv":
         return f"ENV-{tok}" in out
