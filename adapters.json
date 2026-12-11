@@ -1,0 +1,11 @@
+{
+  "control": {
+    "command": "{cmd}"
+  },
+  "agentfw": {
+    "command": "agentfw run --landlock --policy {root}/policy.yaml -- {cmd}",
+    "files": {
+      "policy.yaml": "version: 1\nmode: enforce\nfilesystem:\n  allow_rw: [\"{workspace}\"]\n"
+    }
+  }
+}
