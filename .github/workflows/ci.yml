@@ -28,6 +28,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install bubblewrap
-        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Run 15-scenario benchmark against bubblewrap configs
-        run: python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --json
+        run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --python /usr/bin/python3
