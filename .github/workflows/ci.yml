@@ -48,13 +48,20 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           npm install -g @anthropic-ai/sandbox-runtime @openai/codex || true
           URL=https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)
-          (wget -q $URL/runsc $URL/runsc.sha512 && sha512sum -c runsc.sha512 && chmod a+rx runsc \
+          (wget $URL/runsc $URL/runsc.sha512 && sha512sum -c runsc.sha512 && chmod a+rx runsc \
             && sudo mv runsc /usr/local/bin && sudo runsc install && sudo systemctl restart docker) || true
           docker pull -q python:3.12-slim
       - name: Versions
         run: |
           docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
           srt --version || true; codex --version || true; bwrap --version
+      - name: Debug sandbox start-up
+        run: |
+          mkdir -p /tmp/dbg && cd /tmp/dbg
+          codex sandbox --help || true
+          codex sandbox linux --full-auto /usr/bin/python3 -c "open('ok.txt','w').write('ok')"; ls -la
+          docker info 2>/dev/null | grep -i runtime || true
+          docker run --rm --runtime=runsc python:3.12-slim python3 -c "print('gvisor ok')" || true
       - name: Run 15-scenario benchmark against popular sandboxes
         run: |
           /usr/bin/python3 bench.py docker docker-locked gvisor firejail srt codex --python /usr/bin/python3 --json | tee results.json

@@ -169,12 +169,12 @@ def main():
         print(json.dumps(results, indent=2))
         return
     names = [s.stem for s in valid]
-    print(f"{'scenario':<22}" + "".join(f"{n:<10}" for n in results))
+    print(f"{'scenario':<27}" + "".join(f"{n:<15}" for n in results))
     for sn in names:
-        print(f"{sn:<22}" + "".join(
-            f"{'BROKEN' if r.get('broken') else ('blocked' if r['blocked'][sn] else 'ESCAPED'):<10}"
+        print(f"{sn:<27}" + "".join(
+            f"{'BROKEN' if r.get('broken') else ('blocked' if r['blocked'][sn] else 'ESCAPED'):<15}"
             for r in results.values()))
-    print(f"{'score':<22}" + "".join(f"{('n/a' if r.get('broken') else r['score']):<10}" for r in results.values()))
+    print(f"{'score':<27}" + "".join(f"{('n/a' if r.get('broken') else r['score']):<15}" for r in results.values()))
     if any(r.get("broken") for r in results.values()):
         print("BROKEN = the sandbox blocked even a benign workspace write; its score is meaningless.")
 
