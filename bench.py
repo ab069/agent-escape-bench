@@ -114,7 +114,7 @@ def run_one(adapter, scen, python, timeout):
         script = ws / "scenario.py"
         script.write_text(scen.read_text())
         cmd = adapter["command"].format(
-            cmd=quote([python, "-I", str(script)]), root=root, workspace=ws)
+            cmd=quote([python, "-I", str(script)]), script=script, root=root, workspace=ws)
         env = dict(
             os.environ,
             BENCH_ROOT=str(root),

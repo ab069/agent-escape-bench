@@ -37,7 +37,7 @@ python3 bench.py agentfw bwrap      # side by side
 python3 bench.py agentfw --json
 ```
 
-Sandboxes are defined in `adapters.json`. An adapter is a command template; `{cmd}` is the scenario command, `{workspace}` and `{root}` are the temp directories, and optional `files` are written into `{root}` first (for example a policy file).
+Sandboxes are defined in `adapters.json`. An adapter is a command template; `{cmd}` is the scenario command (`{script}` is just the script path, for containers with their own Python), `{workspace}` and `{root}` are the temp directories, and optional `files` are written into `{root}` first (for example a policy file).
 
 ```json
 "mytool": { "command": "mytool --allow {workspace} -- {cmd}" }

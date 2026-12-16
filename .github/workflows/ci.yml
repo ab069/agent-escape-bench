@@ -33,3 +33,33 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Run 15-scenario benchmark against bubblewrap configs
         run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --python /usr/bin/python3
+
+  linux-popular-sandboxes:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Each install may fail on its own; the bench then reports that sandbox as BROKEN instead of scoring it.
+      - name: Install sandboxes
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap socat ripgrep firejail
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          npm install -g @anthropic-ai/sandbox-runtime @openai/codex || true
+          URL=https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)
+          (wget -q $URL/runsc $URL/runsc.sha512 && sha512sum -c runsc.sha512 && chmod a+rx runsc \
+            && sudo mv runsc /usr/local/bin && sudo runsc install && sudo systemctl restart docker) || true
+          docker pull -q python:3.12-slim
+      - name: Versions
+        run: |
+          docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
+          srt --version || true; codex --version || true; bwrap --version
+      - name: Run 15-scenario benchmark against popular sandboxes
+        run: |
+          /usr/bin/python3 bench.py docker docker-locked gvisor firejail srt codex --python /usr/bin/python3 --json | tee results.json
+          /usr/bin/python3 bench.py docker docker-locked gvisor firejail srt codex --python /usr/bin/python3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: popular-sandbox-results
+          path: results.json
