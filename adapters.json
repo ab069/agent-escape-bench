@@ -48,6 +48,6 @@
     }
   },
   "codex": {
-    "command": "codex sandbox linux --full-auto {cmd}"
+    "command": "codex sandbox -P :workspace -C {workspace} -- {cmd}"
   }
 }
