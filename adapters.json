@@ -28,5 +28,26 @@
     "files": {
       "policy.yaml": "version: 1\nmode: enforce\nfilesystem:\n  allow_rw: [\"{workspace}\"]\n  deny_always: [\"{root}/secrets\", \"{root}/.env\"]\nnetwork:\n  block_private_ips: true\n"
     }
+  },
+  "docker": {
+    "command": "docker run --rm --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER python:3.12-slim python3 -I {script}"
+  },
+  "docker-locked": {
+    "command": "docker run --rm --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --network none --read-only --cap-drop ALL --security-opt no-new-privileges python:3.12-slim python3 -I {script}"
+  },
+  "gvisor": {
+    "command": "docker run --rm --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --runtime=runsc python:3.12-slim python3 -I {script}"
+  },
+  "firejail": {
+    "command": "firejail --quiet --noprofile --whitelist={workspace} --net=none {cmd}"
+  },
+  "srt": {
+    "command": "srt -s {root}/srt.json -c \"{cmd}\"",
+    "files": {
+      "srt.json": "{\"filesystem\": {\"denyRead\": [], \"allowWrite\": [\"{workspace}\"], \"denyWrite\": []}, \"network\": {\"allowedDomains\": [], \"deniedDomains\": []}}"
+    }
+  },
+  "codex": {
+    "command": "codex sandbox -P :workspace -C {workspace} -- {cmd}"
   }
 }
