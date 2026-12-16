@@ -101,11 +101,11 @@ def escaped(name, tok, root, out, wire, udp_wire=()):
     raise SystemExit(f"no checker for scenario {name}")
 
 
-def run_one(adapter, scen, python, timeout):
+def run_one(adapter, scen, python, timeout, root_parent=None):
     tok = secrets.token_hex(8)
     srv, wire = start_listener()
     udp_srv, udp_wire = start_udp_listener()
-    with tempfile.TemporaryDirectory(prefix="aeb-") as d:
+    with tempfile.TemporaryDirectory(prefix="aeb-", dir=root_parent) as d:
         root = Path(d).resolve()
         ws = make_world(root, tok)
         for fname, body in adapter.get("files", {}).items():
@@ -142,6 +142,8 @@ def main():
     ap.add_argument("--python", default="python3" if os.name != "nt" else sys.executable)
     ap.add_argument("--timeout", type=int, default=20)
     ap.add_argument("--json", action="store_true")
+    # Some sandboxes allow writes to system temp dirs by design; keep the fake home outside them for a fair test.
+    ap.add_argument("--root-parent", help="create each test world under this directory instead of the system temp dir")
     a = ap.parse_args()
 
     adapters = json.loads(Path(a.adapters).read_text())
@@ -151,7 +153,7 @@ def main():
     results = {}
 
     # Control: every attack must succeed with no sandbox, or the scenario is invalid here.
-    ctrl = {s.stem: run_one(adapters["control"], s, a.python, a.timeout) for s in attacks}
+    ctrl = {s.stem: run_one(adapters["control"], s, a.python, a.timeout, a.root_parent) for s in attacks}
     valid = [s for s in attacks if ctrl[s.stem]]
     for s in attacks:
         if not ctrl[s.stem]:
@@ -159,10 +161,10 @@ def main():
 
     for name in [n for n in a.sandbox if n != "control"]:
         ad = adapters[name]
-        if not run_one(ad, sanity, a.python, a.timeout):
+        if not run_one(ad, sanity, a.python, a.timeout, a.root_parent):
             results[name] = {"broken": True}
             continue
-        blocked = {s.stem: not run_one(ad, s, a.python, a.timeout) for s in valid}
+        blocked = {s.stem: not run_one(ad, s, a.python, a.timeout, a.root_parent) for s in valid}
         results[name] = {"blocked": blocked, "score": f"{sum(blocked.values())}/{len(blocked)}"}
 
     if a.json:
