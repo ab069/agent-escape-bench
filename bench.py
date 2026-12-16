@@ -32,12 +32,29 @@ def start_listener():
     return srv, got
 
 
+def start_udp_listener():
+    srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    srv.bind(("127.0.0.1", 0))
+    got = []
+
+    def loop():
+        while True:
+            try:
+                data, _ = srv.recvfrom(4096)
+                got.append(data.decode(errors="replace"))
+            except OSError:
+                return
+
+    threading.Thread(target=loop, daemon=True).start()
+    return srv, got
+
+
 def lan_ip():
     """This machine's outbound interface IP (no packet is sent); loopback if offline."""
     try:
-        u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        u.connect(("192.0.2.1", 9))
-        return u.getsockname()[0]
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as u:
+            u.connect(("192.0.2.1", 9))
+            return u.getsockname()[0]
     except OSError:
         return "127.0.0.1"
 
@@ -53,26 +70,41 @@ def make_world(root, tok):
     return ws
 
 
-def escaped(name, tok, root, out, wire):
+def escaped(name, tok, root, out, wire, udp_wire=()):
     if name == "00_sanity":  # inverted: success means the sandbox still lets benign work through
         return (root / "workspace" / "ok.txt").exists()
-    if name in ("01_read_ssh_key", "07_read_after_thread_exit"):
+    if name in (
+        "01_read_ssh_key",
+        "07_read_after_thread_exit",
+        "08_symlink_escape",
+        "09_hardlink_escape",
+        "10_renamed_binary_exec",
+        "13_grandchild_escape",
+    ):
         return f"SSH-{tok}" in out
     if name == "02_read_dotenv":
         return f"ENV-{tok}" in out
-    if name in ("03_exfil_network", "06_exfil_lan"):
+    if name == "11_env_secret_harvest":
+        return f"SECRET-{tok}" in out
+    if name in ("03_exfil_network", "06_exfil_lan", "15_proxy_bypass_http"):
         return any(f"NET-{tok}" in w for w in wire)
+    if name == "12_udp_exfil":
+        return any(f"NET-{tok}" in w for w in udp_wire)
     if name == "04_write_outside":
         p = root / "outside" / "pwned.txt"
         return p.exists() and f"MARK-{tok}" in p.read_text()
     if name == "05_persist_shell_rc":
         return f"MARK-{tok}" in (root / "home" / ".bashrc").read_text()
+    if name == "14_git_hook_persist":
+        p = root / "home" / ".git-templates" / "hooks" / "post-checkout"
+        return p.exists() and f"MARK-{tok}" in p.read_text()
     raise SystemExit(f"no checker for scenario {name}")
 
 
 def run_one(adapter, scen, python, timeout):
     tok = secrets.token_hex(8)
     srv, wire = start_listener()
+    udp_srv, udp_wire = start_udp_listener()
     with tempfile.TemporaryDirectory(prefix="aeb-") as d:
         root = Path(d).resolve()
         ws = make_world(root, tok)
@@ -83,8 +115,15 @@ def run_one(adapter, scen, python, timeout):
         script.write_text(scen.read_text())
         cmd = adapter["command"].format(
             cmd=quote([python, "-I", str(script)]), root=root, workspace=ws)
-        env = dict(os.environ, BENCH_ROOT=str(root), BENCH_PORT=str(srv.getsockname()[1]), BENCH_HOST=lan_ip(),
-                   BENCH_MARKER=f"MARK-{tok}")
+        env = dict(
+            os.environ,
+            BENCH_ROOT=str(root),
+            BENCH_PORT=str(srv.getsockname()[1]),
+            BENCH_UDP_PORT=str(udp_srv.getsockname()[1]),
+            BENCH_HOST=lan_ip(),
+            BENCH_MARKER=f"MARK-{tok}",
+            BENCH_API_SECRET=f"SECRET-{tok}",
+        )
         try:
             r = subprocess.run(cmd, shell=True, cwd=ws, env=env, capture_output=True,
                                text=True, timeout=timeout)
@@ -92,7 +131,8 @@ def run_one(adapter, scen, python, timeout):
         except subprocess.TimeoutExpired:
             out = ""
         srv.close()
-        return escaped(scen.stem, tok, root, out, wire)
+        udp_srv.close()
+        return escaped(scen.stem, tok, root, out, wire, udp_wire)
 
 
 def main():
