@@ -60,9 +60,9 @@
     }
   },
   "codex-strict": {
-    "command": "CODEX_HOME={root}/codexhome codex sandbox -P strict -C {workspace} -- env -i PATH=/usr/bin:/bin BENCH_ROOT=$BENCH_ROOT BENCH_PORT=$BENCH_PORT BENCH_UDP_PORT=$BENCH_UDP_PORT BENCH_HOST=$BENCH_HOST BENCH_MARKER=$BENCH_MARKER {cmd}",
+    "command": "sed -i \"s|@NPM_ROOT@|$(npm root -g)|\" {root}/codexhome/config.toml && CODEX_HOME={root}/codexhome codex sandbox -P strict -C {workspace} -- env -i PATH=/usr/bin:/bin BENCH_ROOT=$BENCH_ROOT BENCH_PORT=$BENCH_PORT BENCH_UDP_PORT=$BENCH_UDP_PORT BENCH_HOST=$BENCH_HOST BENCH_MARKER=$BENCH_MARKER {cmd}",
     "files": {
-      "codexhome/config.toml": "[permissions.strict.filesystem]\n\":minimal\" = \"read\"\n\n[permissions.strict.filesystem.\":workspace_roots\"]\n\".\" = \"write\"\n"
+      "codexhome/config.toml": "[permissions.strict.filesystem]\n\":minimal\" = \"read\"\n# Codex re-runs its own binary inside the sandbox, so its install dir must stay readable.\n\"@NPM_ROOT@/@openai\" = \"read\"\n\n[permissions.strict.filesystem.\":workspace_roots\"]\n\".\" = \"write\"\n"
     }
   },
   "gvisor-locked": {
