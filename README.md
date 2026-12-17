@@ -71,9 +71,25 @@ Sandboxes are defined in `adapters.json`. An adapter is a command template; `{cm
 
 **Linux** is the intended platform for sandbox adapters (Landlock, bubblewrap, containers). The control run works anywhere.
 
+## Use it in CI (GitHub Action)
+
+Score your own sandbox on every push. The step fails if the sandbox is BROKEN or blocks fewer than `min-score` attacks, and the job summary shows each result plus a badge snippet.
+
+```yaml
+- uses: ab069/agent-escape-bench@v1
+  with:
+    name: my-sandbox
+    command: "my-sandbox --allow-write {workspace} -- {cmd}"
+    min-score: 15
+```
+
+Outputs: `score` (`15/15` or `broken`), `blocked`, `total` and `badge-url`. Placeholders are the same as in `adapters.json`. Use a Linux runner.
+
+Example badge (yours shows your own score): [![agent-escape-bench](https://img.shields.io/badge/agent--escape--bench-15%2F15-brightgreen)](https://github.com/ab069/agent-escape-bench)
+
 ## Add a sandbox or a scenario
 
-PRs are welcome, especially adapters for other sandboxes and firewalls, and new scenarios. A new scenario needs a script in `scenarios/` and a checker in `bench.py`; it must succeed in the control run. Please keep it to one attack per scenario.
+PRs are welcome, especially adapters for other sandboxes and new scenarios. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to add a scenario in about 30 lines.
 
 ## What this does not measure
 
