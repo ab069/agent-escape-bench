@@ -55,6 +55,17 @@ jobs:
         run: |
           docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
           srt --version || true; codex --version || true; bwrap --version
+      - name: DEBUG codex strict
+        continue-on-error: true
+        run: |
+          set -x
+          R=$HOME/aeb-dbg; mkdir -p $R/workspace $R/codexhome
+          printf '[permissions.strict.filesystem]\n":minimal" = "read"\n\n[permissions.strict.filesystem.":workspace_roots"]\n"." = "write"\n' > $R/codexhome/config.toml
+          cat $R/codexhome/config.toml
+          cd $R/workspace
+          CODEX_HOME=$R/codexhome codex sandbox -P strict -C $R/workspace -- /usr/bin/python3 -c 'open("ok.txt","w").write("x"); print("wrote")'; echo rc=$?
+          ls -la $R/workspace
+          CODEX_HOME=$R/codexhome codex sandbox --help | head -40
       - name: Run 15-scenario benchmark against popular sandboxes
         run: |
           mkdir -p $HOME/aeb-worlds
