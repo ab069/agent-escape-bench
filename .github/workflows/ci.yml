@@ -58,8 +58,8 @@ jobs:
       - name: Run 15-scenario benchmark against popular sandboxes
         run: |
           mkdir -p $HOME/aeb-worlds
-          /usr/bin/python3 bench.py docker docker-locked gvisor firejail srt codex --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
-          /usr/bin/python3 bench.py docker docker-locked gvisor firejail srt codex --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
       - uses: actions/upload-artifact@v4
         with:
           name: popular-sandbox-results

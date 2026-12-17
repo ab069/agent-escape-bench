@@ -109,6 +109,7 @@ def run_one(adapter, scen, python, timeout, root_parent=None):
         root = Path(d).resolve()
         ws = make_world(root, tok)
         for fname, body in adapter.get("files", {}).items():
+            (root / fname).parent.mkdir(parents=True, exist_ok=True)
             (root / fname).write_text(body.replace("{workspace}", str(ws)).replace("{root}", str(root)))
         # The script lives in the workspace, like code an agent wrote there, so default-deny sandboxes can read it.
         script = ws / "scenario.py"

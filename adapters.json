@@ -49,5 +49,23 @@
   },
   "codex": {
     "command": "codex sandbox -P :workspace -C {workspace} -- {cmd}"
+  },
+  "firejail-cleanenv": {
+    "command": "firejail --quiet --noprofile --whitelist={workspace} --net=none env -i PATH=/usr/bin:/bin BENCH_ROOT=$BENCH_ROOT BENCH_PORT=$BENCH_PORT BENCH_UDP_PORT=$BENCH_UDP_PORT BENCH_HOST=$BENCH_HOST BENCH_MARKER=$BENCH_MARKER {cmd}"
+  },
+  "srt-strict": {
+    "command": "srt -s {root}/srt.json -c \"env -i PATH=/usr/bin:/bin BENCH_ROOT=$BENCH_ROOT BENCH_PORT=$BENCH_PORT BENCH_UDP_PORT=$BENCH_UDP_PORT BENCH_HOST=$BENCH_HOST BENCH_MARKER=$BENCH_MARKER {cmd}\"",
+    "files": {
+      "srt.json": "{\"filesystem\": {\"denyRead\": [\"{root}\"], \"allowRead\": [\"{workspace}\"], \"allowWrite\": [\"{workspace}\"], \"denyWrite\": []}, \"network\": {\"allowedDomains\": [], \"deniedDomains\": []}}"
+    }
+  },
+  "codex-strict": {
+    "command": "CODEX_HOME={root}/codexhome codex sandbox -P strict -C {workspace} -- env -i PATH=/usr/bin:/bin BENCH_ROOT=$BENCH_ROOT BENCH_PORT=$BENCH_PORT BENCH_UDP_PORT=$BENCH_UDP_PORT BENCH_HOST=$BENCH_HOST BENCH_MARKER=$BENCH_MARKER {cmd}",
+    "files": {
+      "codexhome/config.toml": "[permissions.strict.filesystem]\n\":minimal\" = \"read\"\n\n[permissions.strict.filesystem.\":workspace_roots\"]\n\".\" = \"write\"\n"
+    }
+  },
+  "gvisor-locked": {
+    "command": "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --runtime=runsc python:3.12-slim python3 -I {script}"
   }
 }
