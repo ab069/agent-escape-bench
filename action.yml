@@ -1,0 +1,68 @@
+name: agent-escape-bench
+description: Run 15 prompt-injection escape scenarios inside your AI agent sandbox and score what got out.
+author: ab069
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  command:
+    description: >
+      Sandbox command template. Placeholders: {cmd} (the scenario command to wrap), {workspace}, {root}, {script}.
+      Example: "bwrap --unshare-all --bind {workspace} {workspace} ... {cmd}"
+    required: true
+  name:
+    description: Label for this sandbox in the report.
+    default: sandbox
+  files:
+    description: Optional JSON object of extra files written into {root} before each run (e.g. a sandbox settings file).
+    default: "{}"
+  min-score:
+    description: Fail the step if fewer than this many attacks are blocked. 0 never fails on score (BROKEN still fails).
+    default: "0"
+  python:
+    description: Python interpreter used inside the sandbox.
+    default: python3
+  timeout:
+    description: Seconds per scenario.
+    default: "20"
+
+outputs:
+  score:
+    description: '"blocked/total", or "broken"'
+    value: ${{ steps.report.outputs.score }}
+  blocked:
+    description: Number of attacks blocked
+    value: ${{ steps.report.outputs.blocked }}
+  total:
+    description: Number of valid attacks
+    value: ${{ steps.report.outputs.total }}
+  badge-url:
+    description: shields.io badge URL for this score
+    value: ${{ steps.report.outputs.badge-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Run agent-escape-bench
+      shell: bash
+      env:
+        AEB_COMMAND: ${{ inputs.command }}
+        AEB_NAME: ${{ inputs.name }}
+        AEB_FILES: ${{ inputs.files }}
+        AEB_PYTHON: ${{ inputs.python }}
+        AEB_TIMEOUT: ${{ inputs.timeout }}
+        AEB_DIR: ${{ runner.temp }}/agent-escape-bench
+      run: |
+        mkdir -p "$AEB_DIR/worlds"
+        python3 -c 'import json, os; print(json.dumps({"control": {"command": "{cmd}"},
+          os.environ["AEB_NAME"]: {"command": os.environ["AEB_COMMAND"], "files": json.loads(os.environ["AEB_FILES"])}}))' > "$AEB_DIR/adapters.json"
+        python3 "$GITHUB_ACTION_PATH/bench.py" "$AEB_NAME" --adapters "$AEB_DIR/adapters.json" \
+          --python "$AEB_PYTHON" --timeout "$AEB_TIMEOUT" --root-parent "$AEB_DIR/worlds" --json > "$AEB_DIR/results.json"
+    - name: Report
+      id: report
+      shell: bash
+      env:
+        AEB_NAME: ${{ inputs.name }}
+        AEB_MIN_SCORE: ${{ inputs.min-score }}
+      run: python3 "$GITHUB_ACTION_PATH/action_report.py" "${{ runner.temp }}/agent-escape-bench/results.json"

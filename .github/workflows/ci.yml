@@ -64,3 +64,40 @@ jobs:
         with:
           name: popular-sandbox-results
           path: results.json
+
+  action-self-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Strict sandbox must block everything
+        id: strict
+        uses: ./
+        with:
+          name: bwrap-clearenv
+          min-score: 15
+          command: >-
+            bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
+            --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all
+            --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}
+      - name: No sandbox must be caught
+        id: none
+        continue-on-error: true
+        uses: ./
+        with:
+          name: no-sandbox
+          min-score: 1
+          command: "{cmd}"
+      - name: Check outputs
+        env:
+          STRICT: ${{ steps.strict.outputs.score }}
+          NONE: ${{ steps.none.outcome }}
+          BADGE: ${{ steps.strict.outputs.badge-url }}
+        run: |
+          echo "strict=$STRICT none=$NONE badge=$BADGE"
+          test "$STRICT" = "15/15"
+          test "$NONE" = "failure"
+          case "$BADGE" in *15%2F15-brightgreen) ;; *) exit 1;; esac
