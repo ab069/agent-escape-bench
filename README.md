@@ -22,8 +22,10 @@ Each scenario is a short script that plays a hijacked agent. The runner executes
 
 How to read this:
 - **`srt` and Codex block writes and network well, but didn't restrict reads in these configs.** `srt` documents
-  unrestricted reads as its default unless you configure `denyRead`. If your agent runs where SSH keys or `.env` files live, add read denies.
+  unrestricted reads as its default unless you configure `denyRead`, and Codex documents `workspace-write` as "can read files". Both are
+  documented defaults, not bugs. If your agent runs where SSH keys or `.env` files live, add read denies.
 - **Passing the host environment through is the most common leak.** Start agents with a clean environment (`--clearenv`, `env -i`, or explicit `-e` flags).
+  `srt` can also withhold named variables with `credentials.envVars`; the config above doesn't use it.
 - **Docker's default bridge network is not "no network".** A container can't reach the host's `127.0.0.1`, but it can reach the host's LAN address and anything else on your network.
 - Scores are for these configs, not for each tool at its strictest. Exact commands are in [`adapters.json`](adapters.json); reproduce with
   `python3 bench.py docker srt codex --root-parent ~/aeb-worlds` (keeps the test world out of `/tmp`, which some sandboxes may write to by design).
