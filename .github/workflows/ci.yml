@@ -91,13 +91,25 @@ jobs:
           name: no-sandbox
           min-score: 1
           command: "{cmd}"
+      - name: Published tag works the same way
+        id: published
+        uses: ab069/agent-escape-bench@v1
+        with:
+          name: bwrap-clearenv
+          min-score: 15
+          command: >-
+            bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
+            --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all
+            --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}
       - name: Check outputs
         env:
           STRICT: ${{ steps.strict.outputs.score }}
           NONE: ${{ steps.none.outcome }}
+          PUBLISHED: ${{ steps.published.outputs.score }}
           BADGE: ${{ steps.strict.outputs.badge-url }}
         run: |
           echo "strict=$STRICT none=$NONE badge=$BADGE"
           test "$STRICT" = "15/15"
           test "$NONE" = "failure"
+          test "$PUBLISHED" = "15/15"
           case "$BADGE" in *15%2F15-brightgreen) ;; *) exit 1;; esac
