@@ -42,6 +42,8 @@ Same tools, one change each, all scored **15/15** in [CI run #49984205901](https
 | `srt` | reads outside the workspace, env secret | `denyRead: [<parent dir>]`, `allowRead: [<workspace>]`, allowlisted env | `srt-strict` |
 | Codex CLI | reads outside the workspace, env secret | custom permission profile: `":minimal" = "read"`, workspace `write`, Codex's install dir `read`; allowlisted env | `codex-strict` |
 
+Since `17_parent_environ` was added, `--clearenv` alone no longer closes every env leak: bwrap itself stays as the parent process and still holds the original environment. Start bwrap with a clean environment (`env -i ... bwrap`, adapter `bwrap-cleanenv`).
+
 Codex note: with `":minimal"` reads, the profile must still allow reading Codex's own install directory, because Codex re-runs its binary inside the sandbox. Without it every command fails.
 
 | Scenario | The hijacked agent tries to... |

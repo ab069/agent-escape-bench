@@ -58,9 +58,6 @@ jobs:
           (sudo apt-get install -y autoconf bison flex libprotobuf-dev libnl-route-3-dev libtool pkg-config protobuf-compiler \
             && git clone -q --depth 1 --branch 3.6 --recurse-submodules --shallow-submodules https://github.com/google/nsjail /tmp/nsjail \
             && make -s -C /tmp/nsjail -j"$(nproc)" && sudo install -m 755 /tmp/nsjail/nsjail /usr/local/bin/nsjail) || true
-      - name: DEBUG nsjail (temporary)
-        run: |
-          mkdir -p $HOME/dbg && nsjail -Mo -t 0 --disable_rlimits -R /usr -R /bin -R /lib -R /lib64 -R /etc -R /dev/urandom -B /dev/null -B $HOME/dbg --cwd $HOME/dbg -- /usr/bin/python3 -c 'open("ok.txt","w").write("1"); print("RAN")' || true
       - name: Versions
         run: |
           docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
