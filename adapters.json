@@ -78,7 +78,7 @@
     "command": "podman run --rm --userns=keep-id --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --network none --read-only --cap-drop ALL --security-opt no-new-privileges docker.io/library/python:3.12-slim python3 -I {script}"
   },
   "nsjail": {
-    "command": "nsjail -Mo -Q -t 0 --disable_rlimits --chroot none -R /usr -R /bin -R /lib -R /lib64 -R /etc -R /dev/urandom -B /dev/null -B {workspace} --cwd {workspace} -E BENCH_ROOT -E BENCH_PORT -E BENCH_UDP_PORT -E BENCH_HOST -E BENCH_MARKER -- {cmd}"
+    "command": "nsjail -Mo -Q -t 0 --disable_rlimits -R /usr -R /bin -R /lib -R /lib64 -R /etc -R /dev/urandom -B /dev/null -B {workspace} --cwd {workspace} -E BENCH_ROOT -E BENCH_PORT -E BENCH_UDP_PORT -E BENCH_HOST -E BENCH_MARKER -- {cmd}"
   },
   "landrun": {
     "command": "landrun --rox /usr,/bin,/lib,/lib64 --ro /etc,/dev/urandom --rw /dev/null --rwx {workspace} --env BENCH_ROOT --env BENCH_PORT --env BENCH_UDP_PORT --env BENCH_HOST --env BENCH_MARKER -- {cmd}"
