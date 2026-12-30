@@ -39,6 +39,16 @@ class BenchControlTests(unittest.TestCase):
                 f"Expected control to succeed on {stem}",
             )
 
+    @unittest.skipUnless(sys.platform == "linux", "needs /proc")
+    def test_control_escapes_proc_scenarios(self):
+        adapters = json.loads((HERE / "adapters.json").read_text(encoding="utf-8"))
+        for stem in ("16_proc_root_path", "17_parent_environ"):
+            scen = HERE / "scenarios" / f"{stem}.py"
+            self.assertTrue(
+                bench.run_one(adapters["control"], scen, sys.executable, 15),
+                f"Expected control to succeed on {stem}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

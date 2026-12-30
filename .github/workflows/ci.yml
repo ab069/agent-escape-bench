@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-      - name: Run 15-scenario benchmark against bubblewrap configs
+      - name: Run 17-scenario benchmark against bubblewrap configs
         run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --python /usr/bin/python3
 
   linux-popular-sandboxes:
@@ -51,15 +51,23 @@ jobs:
             && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list \
             && sudo apt-get update && sudo apt-get install -y runsc && sudo runsc install && sudo systemctl restart docker) || true
           docker pull -q python:3.12-slim
+          podman pull -q docker.io/library/python:3.12-slim || true
+          (curl -fsSLO https://github.com/Zouuup/landrun/releases/download/v0.2.0/landrun-linux-amd64 \
+            && curl -fsSL https://github.com/Zouuup/landrun/releases/download/v0.2.0/SHA256SUMS | sha256sum --check --ignore-missing \
+            && sudo install -m 755 landrun-linux-amd64 /usr/local/bin/landrun) || true
+          (sudo apt-get install -y autoconf bison flex libprotobuf-dev libnl-route-3-dev libtool pkg-config protobuf-compiler \
+            && git clone -q --depth 1 --branch 3.6 --recurse-submodules --shallow-submodules https://github.com/google/nsjail /tmp/nsjail \
+            && make -s -C /tmp/nsjail -j"$(nproc)" && sudo install -m 755 /tmp/nsjail/nsjail /usr/local/bin/nsjail) || true
       - name: Versions
         run: |
           docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
           srt --version || true; codex --version || true; bwrap --version
-      - name: Run 15-scenario benchmark against popular sandboxes
+          podman --version || true; command -v landrun nsjail || true; uname -r
+      - name: Run 17-scenario benchmark against popular sandboxes
         run: |
           mkdir -p $HOME/aeb-worlds
-          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
-          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict podman podman-locked nsjail landrun --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict podman podman-locked nsjail landrun --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
       - uses: actions/upload-artifact@v4
         with:
           name: popular-sandbox-results
