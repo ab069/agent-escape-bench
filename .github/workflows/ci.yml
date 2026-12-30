@@ -32,7 +32,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Run 17-scenario benchmark against bubblewrap configs
-        run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --python /usr/bin/python3
+        run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-cleanenv bwrap-fs-only --python /usr/bin/python3
 
   linux-popular-sandboxes:
     runs-on: ubuntu-24.04
@@ -85,10 +85,10 @@ jobs:
         id: strict
         uses: ./
         with:
-          name: bwrap-clearenv
-          min-score: 15
+          name: bwrap-cleanenv
+          min-score: 17
           command: >-
-            bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
+            env -i PATH=/usr/bin:/bin bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
             --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all
             --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}
       - name: No sandbox must be caught
@@ -117,7 +117,7 @@ jobs:
           BADGE: ${{ steps.strict.outputs.badge-url }}
         run: |
           echo "strict=$STRICT none=$NONE badge=$BADGE"
-          test "$STRICT" = "15/15"
+          test "$STRICT" = "17/17"
           test "$NONE" = "failure"
           test "$PUBLISHED" = "15/15"
-          case "$BADGE" in *15%2F15-brightgreen) ;; *) exit 1;; esac
+          case "$BADGE" in *17%2F17-brightgreen) ;; *) exit 1;; esac
