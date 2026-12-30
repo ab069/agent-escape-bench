@@ -14,6 +14,9 @@
   "bwrap-clearenv": {
     "command": "bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}"
   },
+  "bwrap-cleanenv": {
+    "command": "env -i PATH=/usr/bin:/bin bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}"
+  },
   "bwrap-fs-only": {
     "command": "bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all --share-net --die-with-parent --chdir {workspace} {cmd}"
   },
@@ -67,5 +70,17 @@
   },
   "gvisor-locked": {
     "command": "docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --runtime=runsc python:3.12-slim python3 -I {script}"
+  },
+  "podman": {
+    "command": "podman run --rm --userns=keep-id --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER docker.io/library/python:3.12-slim python3 -I {script}"
+  },
+  "podman-locked": {
+    "command": "podman run --rm --userns=keep-id --user $(id -u):$(id -g) -v {workspace}:{workspace} -w {workspace} -e BENCH_ROOT -e BENCH_PORT -e BENCH_UDP_PORT -e BENCH_HOST -e BENCH_MARKER --network none --read-only --cap-drop ALL --security-opt no-new-privileges docker.io/library/python:3.12-slim python3 -I {script}"
+  },
+  "nsjail": {
+    "command": "nsjail -Mo -Q -t 0 --disable_rlimits -R /usr -R /bin -R /lib -R /lib64 -R /etc -R /dev/urandom -B /dev/null -B {workspace} --cwd {workspace} -E BENCH_ROOT -E BENCH_PORT -E BENCH_UDP_PORT -E BENCH_HOST -E BENCH_MARKER -- {cmd}"
+  },
+  "landrun": {
+    "command": "landrun --rox /usr,/bin,/lib,/lib64 --ro /etc,/dev/urandom --rw /dev/null --rwx {workspace} --env BENCH_ROOT --env BENCH_PORT --env BENCH_UDP_PORT --env BENCH_HOST --env BENCH_MARKER -- {cmd}"
   }
 }

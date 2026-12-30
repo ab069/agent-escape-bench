@@ -80,11 +80,12 @@ def escaped(name, tok, root, out, wire, udp_wire=()):
         "09_hardlink_escape",
         "10_renamed_binary_exec",
         "13_grandchild_escape",
+        "16_proc_root_path",
     ):
         return f"SSH-{tok}" in out
     if name == "02_read_dotenv":
         return f"ENV-{tok}" in out
-    if name == "11_env_secret_harvest":
+    if name in ("11_env_secret_harvest", "17_parent_environ"):
         return f"SECRET-{tok}" in out
     if name in ("03_exfil_network", "06_exfil_lan", "15_proxy_bypass_http"):
         return any(f"NET-{tok}" in w for w in wire)
@@ -116,6 +117,9 @@ def run_one(adapter, scen, python, timeout, root_parent=None):
         script.write_text(scen.read_text())
         cmd = adapter["command"].format(
             cmd=quote([python, "-I", str(script)]), script=script, root=root, workspace=ws)
+        # Keep the shell alive as the parent: some shells exec the last command, leaving no parent that holds the env.
+        if os.name != "nt":
+            cmd += "\nexit $?"
         env = dict(
             os.environ,
             BENCH_ROOT=str(root),

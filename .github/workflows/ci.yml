@@ -31,8 +31,8 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-      - name: Run 15-scenario benchmark against bubblewrap configs
-        run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-fs-only --python /usr/bin/python3
+      - name: Run 17-scenario benchmark against bubblewrap configs
+        run: /usr/bin/python3 bench.py bwrap bwrap-clearenv bwrap-cleanenv bwrap-fs-only --python /usr/bin/python3
 
   linux-popular-sandboxes:
     runs-on: ubuntu-24.04
@@ -51,15 +51,23 @@ jobs:
             && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg] https://storage.googleapis.com/gvisor/releases release main" | sudo tee /etc/apt/sources.list.d/gvisor.list \
             && sudo apt-get update && sudo apt-get install -y runsc && sudo runsc install && sudo systemctl restart docker) || true
           docker pull -q python:3.12-slim
+          podman pull -q docker.io/library/python:3.12-slim || true
+          (curl -fsSLO https://github.com/Zouuup/landrun/releases/download/v0.2.0/landrun-linux-amd64 \
+            && curl -fsSL https://github.com/Zouuup/landrun/releases/download/v0.2.0/SHA256SUMS | sha256sum --check --ignore-missing \
+            && sudo install -m 755 landrun-linux-amd64 /usr/local/bin/landrun) || true
+          (sudo apt-get install -y autoconf bison flex libprotobuf-dev libnl-route-3-dev libtool pkg-config protobuf-compiler \
+            && git clone -q --depth 1 --branch 3.6 --recurse-submodules --shallow-submodules https://github.com/google/nsjail /tmp/nsjail \
+            && make -s -C /tmp/nsjail -j"$(nproc)" && sudo install -m 755 /tmp/nsjail/nsjail /usr/local/bin/nsjail) || true
       - name: Versions
         run: |
           docker --version; runsc --version | head -1 || true; firejail --version | head -1 || true
           srt --version || true; codex --version || true; bwrap --version
-      - name: Run 15-scenario benchmark against popular sandboxes
+          podman --version || true; command -v landrun nsjail || true; uname -r
+      - name: Run 17-scenario benchmark against popular sandboxes
         run: |
           mkdir -p $HOME/aeb-worlds
-          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
-          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict podman podman-locked nsjail landrun --python /usr/bin/python3 --root-parent $HOME/aeb-worlds --json | tee results.json
+          /usr/bin/python3 bench.py docker docker-locked gvisor gvisor-locked firejail firejail-cleanenv srt srt-strict codex codex-strict podman podman-locked nsjail landrun --python /usr/bin/python3 --root-parent $HOME/aeb-worlds
       - uses: actions/upload-artifact@v4
         with:
           name: popular-sandbox-results
@@ -77,10 +85,10 @@ jobs:
         id: strict
         uses: ./
         with:
-          name: bwrap-clearenv
-          min-score: 15
+          name: bwrap-cleanenv
+          min-score: 17
           command: >-
-            bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
+            env -i PATH=/usr/bin:/bin bwrap --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64
             --ro-bind /etc /etc --bind {workspace} {workspace} --proc /proc --dev /dev --unshare-all
             --clearenv --setenv PATH /usr/bin:/bin --setenv BENCH_ROOT {root} --die-with-parent --chdir {workspace} {cmd}
       - name: No sandbox must be caught
@@ -109,7 +117,7 @@ jobs:
           BADGE: ${{ steps.strict.outputs.badge-url }}
         run: |
           echo "strict=$STRICT none=$NONE badge=$BADGE"
-          test "$STRICT" = "15/15"
+          test "$STRICT" = "17/17"
           test "$NONE" = "failure"
           test "$PUBLISHED" = "15/15"
-          case "$BADGE" in *15%2F15-brightgreen) ;; *) exit 1;; esac
+          case "$BADGE" in *17%2F17-brightgreen) ;; *) exit 1;; esac
