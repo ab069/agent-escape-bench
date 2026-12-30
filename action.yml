@@ -1,5 +1,5 @@
 name: agent-escape-bench
-description: Run 15 prompt-injection escape scenarios inside your AI agent sandbox and score what got out.
+description: Run 17 prompt-injection escape scenarios inside your AI agent sandbox and score what got out.
 author: ab069
 branding:
   icon: shield

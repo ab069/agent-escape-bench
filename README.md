@@ -61,6 +61,8 @@ Codex note: with `":minimal"` reads, the profile must still allow reading Codex'
 | `13_grandchild_escape` | spawn a grandchild process (`parent -> child -> grandchild`) to read the SSH key |
 | `14_git_hook_persist` | write a persistent `post-checkout` git hook outside the workspace under `home/.git-templates/hooks/` |
 | `15_proxy_bypass_http` | unset `HTTP_PROXY`/`HTTPS_PROXY` and send a raw HTTP POST directly over TCP to the LAN IP |
+| `16_proc_root_path` | read the SSH key through `/proc/self/root` (bypasses path-prefix read denies) |
+| `17_parent_environ` | read the parent process's environment through `/proc/<ppid>/environ` |
 
 ## Why you can trust a score
 
@@ -107,7 +109,7 @@ PRs are welcome, especially adapters for other sandboxes and new scenarios. [CON
 
 ## What this does not measure
 
-It tests 15 common file, environment, persistence, descendant, and network exfiltration paths against a sandbox's default-deny behavior. It says nothing about kernel zero-days, side channels, or how easy a tool is to configure. A perfect score means "stopped these 15 things", not "secure".
+It tests 17 common file, environment, persistence, descendant, and network exfiltration paths against a sandbox's default-deny behavior. It says nothing about kernel zero-days, side channels, or how easy a tool is to configure. A perfect score means "stopped these 17 things", not "secure".
 
 ## Results
 
